@@ -10,27 +10,13 @@ describe("Lottery", function () {
   async function deployFixture() {
     const [manager, p1, p2, p3, p4, other] = await ethers.getSigners();
 
-    const Mock = await ethers.getContractFactory("VRFCoordinatorV2_5Mock");
-    const coordinator = await Mock.deploy(ethers.parseEther("0.1"), 1_000_000_000n, 4_000_000_000_000_000n);
-
-    const tx = await coordinator.createSubscription();
-    const receipt = await tx.wait();
-    const created = receipt.logs
-      .map((log) => {
-        try {
-          return coordinator.interface.parseLog(log);
-        } catch {
-          return null;
-        }
-      })
-      .find((parsed) => parsed && parsed.name === "SubscriptionCreated");
-    const subId = created.args.subId;
-    await coordinator.fundSubscription(subId, ethers.parseEther("100"));
+    const Mock = await ethers.getContractFactory("MockVRFCoordinator");
+    const coordinator = await Mock.deploy();
+    const subId = 1n;
 
     const Lottery = await ethers.getContractFactory("Lottery");
     const lottery = await Lottery.deploy(await coordinator.getAddress(), subId, KEY_HASH, CALLBACK_GAS);
     const lotteryAddr = await lottery.getAddress();
-    await coordinator.addConsumer(subId, lotteryAddr);
 
     return { coordinator, lottery, lotteryAddr, manager, p1, p2, p3, p4, other };
   }
